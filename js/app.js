@@ -1776,10 +1776,10 @@
         </div>`
       : "";
     return `<li class="parent-note${note.done ? " done" : ""}" data-note-id="${escapeHtml(note.id)}">
-      <label class="parent-note-main">
-        <input type="checkbox" class="parent-note-check"${note.done ? " checked" : ""} />
-        <span>${escapeHtml(note.text)}</span>
-      </label>
+      <div class="parent-note-main">
+        <input type="checkbox" class="parent-note-check" aria-label="Comunicata"${note.done ? " checked" : ""} />
+        <span class="parent-note-text" tabindex="0" role="button" title="Clicca per modificare">${escapeHtml(note.text)}</span>
+      </div>
       <button type="button" class="parent-note-delete" aria-label="Elimina" title="Elimina">✕</button>
       ${details}
     </li>`;
@@ -1848,8 +1848,45 @@
       document.getElementById("parentNoteInput").focus();
     });
 
+    // Clic sul testo: si continua a scrivere lì. Invio o clic fuori salva,
+    // Esc annulla. Non ridisegna la lista, così il clic fuori non va perso.
+    const editText = (span, noteId) => {
+      const original = span.textContent;
+      const textarea = document.createElement("textarea");
+      textarea.className = "parent-note-editor";
+      textarea.value = original;
+      textarea.rows = Math.max(1, Math.ceil(original.length / 50));
+      span.hidden = true;
+      span.after(textarea);
+      textarea.focus();
+      textarea.setSelectionRange(original.length, original.length);
+
+      let settled = false;
+      const finish = (save) => {
+        if (settled) return;
+        settled = true;
+        const text = textarea.value.trim();
+        textarea.remove();
+        span.hidden = false;
+        if (save && text && text !== original) {
+          span.textContent = text;
+          saveParentNotes(id, patch(noteId, { text }));
+        }
+      };
+      textarea.addEventListener("blur", () => finish(true));
+      textarea.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); finish(true); }
+        if (e.key === "Escape") finish(false);
+      });
+    };
+
     panel.querySelectorAll(".parent-note").forEach((row) => {
       const noteId = row.dataset.noteId;
+      const span = row.querySelector(".parent-note-text");
+      span.addEventListener("click", () => editText(span, noteId));
+      span.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); editText(span, noteId); }
+      });
       row.querySelector(".parent-note-check").addEventListener("change", (e) => {
         const done = e.target.checked;
         const note = notes().find((n) => n.id === noteId);

@@ -725,9 +725,22 @@ button.nav-arrow {
   column-gap: 10px;
 }
 
-.parent-note-main { flex: 1; display: flex; gap: 8px; cursor: pointer; overflow-wrap: anywhere; }
+.parent-note-main { flex: 1; display: flex; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 .parent-note-main input { flex: 0 0 auto; width: 16px; height: 16px; margin: 6px 0; accent-color: var(--mint-leaf); cursor: pointer; }
-.parent-note.done .parent-note-main span { opacity: 0.55; }
+.parent-note-text { flex: 1; min-width: 0; white-space: pre-wrap; cursor: text; }
+.parent-note.done .parent-note-text { opacity: 0.55; }
+.parent-note-editor {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  line-height: 28px;
+  color: var(--space-indigo);
+  background: transparent;
+  border: none;
+  outline: 1px dashed rgba(35, 40, 59, 0.35);
+  padding: 0;
+  resize: vertical;
+}
 
 .parent-note-delete {
   background: none;
