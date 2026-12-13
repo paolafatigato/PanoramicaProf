@@ -1,3 +1,14 @@
 {
-    "liveServer.settings.port": 5502
+    "liveServer.settings.port": 5502,
+    "workbench.colorCustomizations": {
+        "titleBar.activeBackground": "#58BC98",
+        "titleBar.activeForeground": "#0d2b21",
+        "titleBar.inactiveBackground": "#58BC98cc",
+        "titleBar.inactiveForeground": "#0d2b21cc",
+        "activityBar.background": "#58BC98",
+        "activityBar.foreground": "#0d2b21",
+        "activityBar.inactiveForeground": "#0d2b2199",
+        "statusBar.background": "#58BC98",
+        "statusBar.foreground": "#0d2b21"
+    }
 }

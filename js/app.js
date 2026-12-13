@@ -1668,6 +1668,7 @@
         <div class="student-name-row">
           <h2>${escapeHtml(studentDisplayName(student))}</h2>
           ${classBadgeHTML}${testBadge}
+          ${parentEnvelopeHTML(student)}
         </div>
         <div class="student-preferred">Si fa chiamare ${slot("preferredName", "text", student.preferredName, { placeholder: "…" })}</div>
       </div>
@@ -1676,7 +1677,10 @@
           <input type="checkbox" id="privateTalkCheck"${talkDone ? " checked" : ""} /> Colloquio privato
         </label>
         ${talkDone ? `<input type="date" class="talk-date" id="privateTalkDate" value="${escapeHtml(student.privateTalkDate || "")}" aria-label="Data del colloquio" />` : ""}
-      </div>`;
+      </div>
+      ${parentNotesPanelHTML(student)}`;
+
+    bindParentNotes();
 
     // Gestione foto temporaneamente disattivata (i pulsanti sono stati tolti;
     // handlePhotoFile/removePhoto restano pronti per quando servirà di nuovo).
@@ -1712,6 +1716,155 @@
         }
       });
     }
+  }
+
+  // ---------------------------------------------------------------------
+  // BUSTA "DA DIRE AI GENITORI": lista di cose da comunicare; quando una è
+  // spuntata si segnano la data e il modo (campo "parentNotes" sul profilo).
+  // ---------------------------------------------------------------------
+  const PARENT_NOTE_CHANNELS = [
+    ["telefono", "📞 Telefono"],
+    ["email", "✉️ Email"],
+    ["colloquio", "🤝 Colloquio"],
+    ["registro", "📒 Nota sul registro"],
+    ["altro", "Altro"],
+  ];
+  let parentNotesOpenFor = null; // id dell'alunno con la busta aperta
+
+  function parentNotesOf(student) {
+    return student && Array.isArray(student.parentNotes) ? student.parentNotes : [];
+  }
+
+  function parentEnvelopeHTML(student) {
+    const pending = parentNotesOf(student).filter((n) => !n.done).length;
+    const open = parentNotesOpenFor === student.id;
+    const label = `Da dire ai genitori${pending ? ` (${pending} da comunicare)` : ""}`;
+    // Con cose da dire la busta è aperta e spunta il foglio a righe,
+    // altrimenti è la stessa busta ma chiusa.
+    const art = pending
+      ? `<svg viewBox="0 0 60 72" aria-hidden="true">
+          <path class="env-back" d="M0 31 L30 1 L60 31 Z" />
+          <rect class="env-back" x="0" y="30" width="60" height="30" />
+          <g class="env-letter">
+            <rect class="env-paper" x="3" y="12" width="54" height="46" />
+            <path class="env-lines" d="M7 19H53 M7 25H53 M7 31H53 M7 37H53 M7 43H53 M7 49H53" />
+            <path class="env-margin" d="M12 12V58" />
+          </g>
+          <path class="env-side" d="M0 30 L32 51 L0 70 Z M60 30 L28 51 L60 70 Z" />
+          <path class="env-bottom" d="M0 68 L30 46 L60 68 Q59 70 56 70 H4 Q1 70 0 68 Z" />
+        </svg>`
+      : `<svg viewBox="0 28 60 44" aria-hidden="true">
+          <rect class="env-back" x="0" y="30" width="60" height="40" rx="4" />
+          <path class="env-side" d="M0 30 L32 51 L0 70 Z M60 30 L28 51 L60 70 Z" />
+          <path class="env-bottom" d="M0 68 L30 46 L60 68 Q59 70 56 70 H4 Q1 70 0 68 Z" />
+          <path class="env-lid" d="M1 30 H59 L33 52 Q30 54 27 52 Z" />
+        </svg>`;
+    return `<button type="button" class="parent-envelope${pending ? " has-mail" : ""}" id="parentEnvelopeBtn" aria-expanded="${open}" aria-label="${label}" title="${label}">
+      ${art}
+      ${pending ? `<span class="parent-count">${pending}</span>` : ""}
+    </button>`;
+  }
+
+  function parentNoteRowHTML(note) {
+    const options = PARENT_NOTE_CHANNELS
+      .map(([value, text]) => `<option value="${value}"${note.how === value ? " selected" : ""}>${text}</option>`)
+      .join("");
+    const details = note.done
+      ? `<div class="parent-note-details">
+          <label>Comunicata il <input type="date" class="parent-note-date" value="${escapeHtml(note.date || "")}" /></label>
+          <label>tramite <select class="parent-note-how"><option value="">scegli…</option>${options}</select></label>
+        </div>`
+      : "";
+    return `<li class="parent-note${note.done ? " done" : ""}" data-note-id="${escapeHtml(note.id)}">
+      <label class="parent-note-main">
+        <input type="checkbox" class="parent-note-check"${note.done ? " checked" : ""} />
+        <span>${escapeHtml(note.text)}</span>
+      </label>
+      <button type="button" class="parent-note-delete" aria-label="Elimina" title="Elimina">✕</button>
+      ${details}
+    </li>`;
+  }
+
+  function parentNotesPanelHTML(student) {
+    if (parentNotesOpenFor !== student.id) return "";
+    const notes = parentNotesOf(student);
+    const list = notes.length
+      ? `<ul class="parent-note-list">${notes.map(parentNoteRowHTML).join("")}</ul>`
+      : `<p class="parent-note-empty">Ancora niente da dire ai genitori.</p>`;
+    return `<div class="parent-letter" id="parentNotesPanel">
+      <h3>Da dire ai genitori</h3>
+      ${list}
+      <form class="parent-note-add" id="parentNoteForm">
+        <input type="text" id="parentNoteInput" placeholder="Nuova cosa da dire…" autocomplete="off" />
+        <button type="submit">+ Aggiungi</button>
+      </form>
+    </div>`;
+  }
+
+  // Ridisegna la testata (e rimette "Alunno x di y", che vive lì dentro)
+  function refreshStudentHead() {
+    renderStudentHead();
+    updateNavArrowsState();
+  }
+
+  async function saveParentNotes(id, notes) {
+    const previous = parentNotesOf(getStudentById(id));
+    updateLocalStudent(id, { parentNotes: notes });
+    try {
+      await window.FirebaseService.updateProfile(id, { parentNotes: notes });
+    } catch (error) {
+      console.error(error);
+      updateLocalStudent(id, { parentNotes: previous });
+      if (id === currentStudentId) refreshStudentHead();
+      flashFooter("⚠️ Non salvato: controlla la connessione.", 3500);
+    }
+  }
+
+  function bindParentNotes() {
+    const id = currentStudentId;
+    document.getElementById("parentEnvelopeBtn").addEventListener("click", () => {
+      parentNotesOpenFor = parentNotesOpenFor === id ? null : id;
+      refreshStudentHead();
+      document.getElementById("parentEnvelopeBtn").focus();
+    });
+
+    const panel = document.getElementById("parentNotesPanel");
+    if (!panel) return;
+
+    const notes = () => parentNotesOf(getStudentById(id));
+    const patch = (noteId, changes) => notes().map((n) => (n.id === noteId ? { ...n, ...changes } : n));
+    // Per aggiunte, spunte ed eliminazioni serve anche ridisegnare la lista
+    const saveAndRender = (list) => {
+      saveParentNotes(id, list);
+      refreshStudentHead();
+    };
+
+    document.getElementById("parentNoteForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = document.getElementById("parentNoteInput").value.trim();
+      if (!text) return;
+      const noteId = `pn-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      saveAndRender([...notes(), { id: noteId, text, done: false, date: "", how: "" }]);
+      document.getElementById("parentNoteInput").focus();
+    });
+
+    panel.querySelectorAll(".parent-note").forEach((row) => {
+      const noteId = row.dataset.noteId;
+      row.querySelector(".parent-note-check").addEventListener("change", (e) => {
+        const done = e.target.checked;
+        const note = notes().find((n) => n.id === noteId);
+        // Togliendo la spunta, data e modo restano salvati se serve rimetterla
+        saveAndRender(patch(noteId, { done, date: note.date || (done ? todayISO() : "") }));
+      });
+      row.querySelector(".parent-note-delete").addEventListener("click", () => {
+        if (!confirm("Eliminare questa voce? Non si può annullare.")) return;
+        saveAndRender(notes().filter((n) => n.id !== noteId));
+      });
+      const date = row.querySelector(".parent-note-date");
+      if (date) date.addEventListener("change", () => saveParentNotes(id, patch(noteId, { date: date.value })));
+      const how = row.querySelector(".parent-note-how");
+      if (how) how.addEventListener("change", () => saveParentNotes(id, patch(noteId, { how: how.value })));
+    });
   }
 
   // Data di oggi (fuso locale) in formato YYYY-MM-DD

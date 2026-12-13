@@ -651,6 +651,151 @@ button.nav-arrow {
   .talk-box { position: static; align-items: center; width: 100%; }
 }
 
+/* Busta "Da dire ai genitori" e foglio che ne esce */
+.parent-envelope {
+  position: relative;
+  width: 48px;
+  padding: 0;
+  margin-left: 4px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.parent-envelope:hover { transform: scale(1.1); }
+.parent-envelope:focus-visible { outline: 2px solid var(--space-indigo); border-radius: 8px; }
+.parent-envelope svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(3px 3px 3px rgba(35, 40, 59, 0.3));
+}
+/* Carta beige, in tono con lo sfondo: a staccarla sono le ombre */
+.env-back { fill: #ddd0b4; }
+.env-side { fill: #ece1c8; }
+.env-bottom { fill: #f3ead8; filter: drop-shadow(0 -1px 1px rgba(35, 40, 59, 0.15)); }
+.env-lid { fill: #efe5ce; filter: drop-shadow(0 1.5px 1px rgba(35, 40, 59, 0.3)); }
+.env-paper { fill: var(--white); }
+.env-lines { stroke: var(--sky-blue); stroke-width: 0.8; opacity: 0.7; }
+.env-margin { stroke: var(--class-red); stroke-width: 0.8; }
+.env-letter { animation: letterBob 2.5s ease-in-out infinite; }
+
+.parent-count {
+  position: absolute;
+  top: 0;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--class-red);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.parent-letter {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  /* Foglio bianco a righe (passo 28px) con margine rosso */
+  background-color: var(--white);
+  background-image:
+    linear-gradient(90deg, transparent 34px, rgba(229, 57, 53, 0.45) 34px 35.5px, transparent 35.5px),
+    repeating-linear-gradient(transparent 0 27px, rgba(79, 163, 247, 0.4) 27px 28px);
+  background-origin: border-box, content-box;
+  border-radius: 4px;
+  box-shadow: 2px 2px 10px rgba(35, 40, 59, 0.25);
+  padding: 28px 18px 14px 46px;
+  line-height: 28px;
+  text-align: left;
+  animation: letterDrop 0.3s ease;
+}
+
+.parent-letter h3 { margin: 0; font-size: 1rem; line-height: 28px; }
+.parent-note-list { list-style: none; margin: 0; padding: 0; }
+.parent-note-empty { margin: 0; font-size: 0.85rem; opacity: 0.6; }
+
+.parent-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 10px;
+}
+
+.parent-note-main { flex: 1; display: flex; gap: 8px; cursor: pointer; overflow-wrap: anywhere; }
+.parent-note-main input { flex: 0 0 auto; width: 16px; height: 16px; margin: 6px 0; accent-color: var(--mint-leaf); cursor: pointer; }
+.parent-note.done .parent-note-main span { opacity: 0.55; }
+
+.parent-note-delete {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0 4px;
+  color: var(--space-indigo);
+  opacity: 0.4;
+  cursor: pointer;
+}
+
+.parent-note-delete:hover { opacity: 1; }
+
+.parent-note-details {
+  flex: 0 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  padding-left: 24px;
+  font-size: 0.8rem;
+}
+
+.parent-note-details input,
+.parent-note-details select { box-sizing: border-box; height: 26px; margin: 1px 0; padding-block: 0; }
+
+.parent-note-details input,
+.parent-note-details select,
+.parent-note-add input {
+  font: inherit;
+  color: var(--space-indigo);
+  background: #fff;
+  border: 1px solid rgba(35, 40, 59, 0.2);
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+
+.parent-note-add { display: flex; gap: 8px; margin-top: 10px; }
+.parent-note-add input { flex: 1; min-width: 0; padding: 7px 10px; }
+
+.parent-note-add button {
+  font: inherit;
+  font-weight: 600;
+  background: var(--mint-leaf);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+@keyframes letterBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+
+@keyframes letterDrop {
+  from { opacity: 0; transform: translateY(-14px) scaleY(0.85); }
+  to { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parent-letter, .env-letter { animation: none; }
+}
+
+@media (max-width: 640px) {
+  .parent-letter { flex-basis: auto; width: 100%; }
+}
+
 .student-position {
   font-size: 0.78rem;
   opacity: 0.6;
